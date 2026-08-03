@@ -1,0 +1,112 @@
+name: ${COMPOSE_PROJECT_NAME:-intelliworld}
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: docker/backend.Dockerfile
+  env_file:
+    - path: .env.example
+      required: true
+    - path: .env
+      required: false
+  environment:
+    IW_ENVIRONMENT: ${IW_ENVIRONMENT:-development}
+    IW_LOG_LEVEL: ${IW_LOG_LEVEL:-INFO}
+    IW_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-intelliworld}:${POSTGRES_PASSWORD:-intelliworld-local}@db:5432/${POSTGRES_DB:-intelliworld}
+    IW_DATABASE_AUTO_CREATE: "false"
+    IW_DATA_DIR: /app/data
+  volumes:
+    - app_data:/app/data
+  restart: unless-stopped
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-intelliworld}
+      POSTGRES_USER: ${POSTGRES_USER:-intelliworld}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-intelliworld-local}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *backend
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import json, urllib.request; assert json.load(urllib.request.urlopen('http://localhost:8000/ready', timeout=2)).get('status') == 'ok'"
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend-test:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      target: build
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
+    command:
+      - sh
+      - -c
+      - npm run lint && npm test && npm run build
+    profiles:
+      - tools
+
+volumes:
+  postgres_data:
+  app_data:

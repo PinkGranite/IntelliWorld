@@ -1,0 +1,53 @@
+{
+    "documents": [
+        "DeltaGraph: Incremental Knowledge Updates for Graph Retrieval",
+        "BatchGraph: Rebuilding Research Graphs from Immutable Snapshots",
+        "AliasGraph: Canonical Alias Updates",
+        "TemporalGraph: Time-aware Research Claims",
+        "MergeRAG: Periodic Graph Consolidation",
+        "CitationGraph: Evidence-first Publishing",
+        "CommunityRAG: Summary Refresh Policies",
+        "StreamGraph: Continuous Paper Ingestion",
+        "AuditGraph: Versioned Extraction Runs",
+        "PathBench: Multi-hop Provenance Evaluation"
+    ],
+    "fixture_files": [
+        "delta_graph.md",
+        "batch_graph.md",
+        "eval_corpus/alias_graph.md",
+        "eval_corpus/temporal_graph.md",
+        "eval_corpus/merge_rag.md",
+        "eval_corpus/citation_graph.md",
+        "eval_corpus/community_rag.md",
+        "eval_corpus/stream_graph.md",
+        "eval_corpus/audit_graph.md",
+        "eval_corpus/path_bench.md"
+  ],
+  "nodes": [
+    {"name": "DeltaGraph", "type": "Method"},
+    {"name": "BatchGraph", "type": "Method"},
+    {"name": "SyntheticScholar", "type": "Dataset"}
+  ],
+  "required_predicates": [
+    "EVALUATED_ON",
+    "SUPPORTS",
+    "CONTRADICTS",
+    "QUALIFIES"
+  ],
+  "questions": [
+    {
+      "text": "What approaches are used to update a Graph RAG knowledge graph?",
+      "must_surface_conflict": true,
+      "must_have_grounded_citations": true
+    },
+    {
+      "text": "Which method was evaluated on SyntheticScholar?",
+      "must_surface_conflict": false,
+      "must_have_grounded_citations": true
+    },
+    {
+      "text": "What is the best update strategy for medical knowledge graphs?",
+      "knowledge_base_is_insufficient": true
+    }
+  ]
+}

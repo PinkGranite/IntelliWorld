@@ -1,0 +1,15 @@
+.git
+.omx
+.env
+.env.*
+!.env.example
+**/__pycache__
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache
+**/.venv
+**/*.pyc
+backend/data
+frontend/dist
+frontend/node_modules
+node_modules
